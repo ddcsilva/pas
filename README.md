@@ -1,60 +1,93 @@
 # PAS · Portal de Administração de Estudantes
 
-Aplicação full stack para consultar e atualizar cadastros de estudantes. A interface em **Angular 22** consome uma API REST em **ASP.NET Core 10**. O **Entity Framework Core** persiste os dados em SQLite ou SQL Server.
+![Angular 22](https://img.shields.io/badge/Angular%2022-57606A?style=flat)
+![ASP.NET Core 10](https://img.shields.io/badge/ASP.NET%20Core%2010-57606A?style=flat)
+![SQLite](https://img.shields.io/badge/SQLite-57606A?style=flat)
 
-![Lista de estudantes com pesquisa, filtro por gênero e paginação](docs/estudantes.png)
+PAS helps school administrators find students, update contact details and manage profile photos. The Portuguese-language portal comes with 16 fictional students so you can try the full workflow locally.
 
-[Formulário de edição](docs/cadastro.png) · [Versão para celular](docs/celular.png) · [Testes de ponta a ponta](Frontend/PAS-UI/e2e/portal.spec.ts)
+[Getting started](#getting-started) · [Edit form](docs/cadastro.png) · [Mobile view](docs/celular.png) · [Tests](#tests)
 
-## Como executar
+![Student directory showing names, contact details, search, a gender filter and pagination](docs/estudantes.png)
 
-Instale o **SDK do .NET 10** e o **Node.js 24.15 ou superior da série 24**, com npm. Depois, execute os comandos abaixo.
+## Features
 
-```bash
+- Search by name, email or phone number. Filter by gender, sort columns and page through results.
+- Create and edit student records, including date of birth, phone number, email and physical and mailing addresses.
+- Preview a JPEG or PNG up to 2 MB before saving. Replacing a photo removes the old file.
+- Review the student's name before confirming deletion of the record and its photo.
+
+## Tech stack
+
+| Component | Technology | Role |
+| --- | --- | --- |
+| [Web interface](Frontend/PAS-UI/README.md) | Angular 22, TypeScript | Displays the directory and validates form input |
+| [REST API](Backend/PAS.API/Controllers/EstudantesController.cs) | C#, ASP.NET Core 10 | Validates records, checks gender IDs and handles photo uploads |
+| [Data access](Backend/PAS.API/Repositories/EstudanteRepository.cs) | Entity Framework Core 10 | Stores students and addresses in SQLite or SQL Server |
+| [End-to-end tests](Frontend/PAS-UI/e2e/portal.spec.ts) | Playwright, Chromium | Exercises the UI and API together |
+
+<a id="como-executar"></a>
+
+## Getting started
+
+Install the **.NET 10 SDK** and **Node.js 24** (24.15.0 or later in the 24.x series) with npm.
+
+```sh
 git clone https://github.com/ddcsilva/PAS-NetCore-Angular.git
 cd PAS-NetCore-Angular/Frontend/PAS-UI
 npm ci
 npm run demo
 ```
 
-Abra o [portal](http://localhost:5110) ou explore os endpoints no [Swagger](http://localhost:5110/swagger). O comando compila o Angular e inicia a API, que serve os dois no mesmo endereço.
+Open the [student directory](http://localhost:5110) or explore the [Swagger API reference](http://localhost:5110/swagger). The command builds Angular and starts ASP.NET Core, which serves both the interface and the API. On first launch, the API creates the SQLite database and loads the [sample records](Backend/PAS.API/Models/DadosExemplo.cs).
 
-Na primeira execução, a API cria um banco SQLite com 16 estudantes fictícios. Para experimentar, pesquise por `andre` e abra o cadastro de André Costa. Altere o telefone, escolha uma foto PNG ou JPEG de até 2 MB e salve. Recarregue a página para conferir os dados.
+> The local demo has no sign-in. Use fictional data only. Git ignores the database at `Backend/PAS.API/pas.db` and uploaded photos in `Backend/PAS.API/Resources/Images`.
 
-> A demonstração é local e não exige login. Use dados fictícios. O banco `Backend/PAS.API/pas.db` e as fotos em `Backend/PAS.API/Resources/Images` ficam fora do Git.
+## Usage
 
-## Decisões de implementação
+1. Search for `andre`. The directory finds **André Costa** even without the accent.
+2. Open his record and change **Telefone com DDD** to `11900001234`.
+3. Select **Adicionar foto**, choose a PNG or JPEG up to 2 MB and click **Salvar alterações**.
+4. Reload the directory and search for `andre` again. The row should show the new photo and `(11) 90000-1234`.
 
-O PAS começou em junho de 2023 como um projeto de estudo de integração entre Angular e ASP.NET Core. A primeira versão usava Angular 14, .NET 6 e SQL Server LocalDB. A revisão atual preserva os fluxos de cadastro e permite experimentar o portal sem instalar um servidor de banco de dados.
+## Technical decisions
 
-- **Consulta** — A [lista](Frontend/PAS-UI/src/app/estudantes/estudantes.component.ts) usa signals para combinar busca por nome, e-mail ou telefone, filtro por gênero, ordenação e paginação. Os dados são filtrados no navegador, uma escolha voltada ao volume pequeno da demonstração.
-- **Cadastro** — O [formulário](Frontend/PAS-UI/src/app/estudantes/detalhe-estudante) usa os mesmos campos para criar e editar. A [API](Backend/PAS.API/Controllers/EstudantesController.cs) valida os dados recebidos e consulta o gênero antes de persistir o estudante e o endereço.
-- **Fotos** — O envio ocorre depois de salvar o cadastro. Se o servidor recusar a foto, a interface abre o registro salvo para tentar novamente sem duplicá-lo. A troca de foto e a exclusão do cadastro removem o arquivo anterior.
+**Saving a record and uploading a photo are separate requests.** The [form](Frontend/PAS-UI/src/app/estudantes/detalhe-estudante) uses the same fields for creation and editing. If the API rejects a photo after creating a record, the form opens that saved record for editing. Retrying the upload does not create a second student.
 
-## Testes
+**The directory filters records in the browser.** [Angular signals](Frontend/PAS-UI/src/app/estudantes/estudantes.component.ts) combine search, filters, sorting and pagination without another API call per keystroke. This keeps the small demo responsive, but the browser must load the entire directory first.
 
-Na pasta `Frontend/PAS-UI`, depois de instalar as dependências, execute os comandos abaixo.
+**SQLite is the default** so the demo runs without a separate database server. SQL Server remains available for development.
 
-```bash
+<details>
+<summary>Use SQL Server instead of SQLite</summary>
+
+Set the `ConnectionStrings__DefaultConnection` environment variable to a development database connection string. With `dotnet-ef` 10 installed, apply the migration from the repository root.
+
+```sh
+dotnet ef database update --project Backend/PAS.API
+```
+
+For a new database, run [Backend/Seed.sql](Backend/Seed.sql) once against that database to load the original gender options and student records. Start the portal in the same environment. To return to SQLite, unset the variable and restart the application.
+
+</details>
+
+## Development
+
+For live reload, run `dotnet run --project Backend/PAS.API` from the repository root. In a second terminal, run `npm start` from `Frontend/PAS-UI` and open [localhost:4200](http://localhost:4200). See the [frontend guide](Frontend/PAS-UI/README.md) for the proxy and build commands.
+
+## Tests
+
+After `npm ci`, run the following commands from `Frontend/PAS-UI`.
+
+```sh
 npx playwright install chromium
 npm test
 ```
 
-O Playwright inicia uma instância da API na porta 5111, com banco e fotos separados dos dados da demonstração. Os testes cobrem busca, ordenação, paginação, validação, cadastro, troca de foto, confirmação de exclusão e navegação em tela pequena.
+[Playwright](Frontend/PAS-UI/playwright.config.ts) starts a separate API instance on port 5111 with its own database and photo directory. The four tests cover search, filtering, sorting, pagination, API validation, record creation and editing, photo replacement, deletion confirmation and navigation on a small screen.
 
-## Desenvolvimento
+## Origin and credits
 
-Para trabalhar com recarga automática, rode `dotnet run --project Backend/PAS.API` na raiz e `npm start` em outro terminal na pasta [Frontend/PAS-UI](Frontend/PAS-UI). Acesse [localhost:4200](http://localhost:4200).
+Danilo Silva started PAS in June 2023 to study how Angular and ASP.NET Core work together. The [original implementation](https://github.com/ddcsilva/PAS-NetCore-Angular/tree/57b7f2dc47b8fc5d93c78d01eb5b80e038e8b0e7) used Angular 14, .NET 6 and SQL Server LocalDB. Later updates added [SQLite support](https://github.com/ddcsilva/PAS-NetCore-Angular/commit/474130dabd7a7f094c960ae7e60742708aa38c96) and [a responsive interface with browser tests](https://github.com/ddcsilva/PAS-NetCore-Angular/commit/927b6588f3bdd1c017320151f94a8cd23c5804af).
 
-<details>
-<summary>Usar SQL Server em vez de SQLite</summary>
-
-Defina a variável de ambiente `ConnectionStrings__DefaultConnection` com a conexão de um banco de desenvolvimento. Com o `dotnet-ef` 10 instalado, execute `dotnet ef database update --project Backend/PAS.API` na raiz. Em um banco novo, execute [Backend/Seed.sql](Backend/Seed.sql) uma vez para carregar os gêneros e cadastros do projeto original.
-
-Inicie o portal no mesmo ambiente. Para voltar ao SQLite, remova a variável e reinicie a aplicação.
-
-</details>
-
-## Licença
-
-[MIT](LICENSE) · Danilo Silva
+[Danilo Silva](https://github.com/ddcsilva) · [MIT License](LICENSE)
