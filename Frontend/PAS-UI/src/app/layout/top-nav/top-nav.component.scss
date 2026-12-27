@@ -1,3 +1,42 @@
-.mat-button-base {
-    margin-right: 1em;
+header {
+  background: #102b40;
+  color: white;
+}
+nav,
+a,
+button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+nav {
+  height: 74px;
+  gap: 20px;
+}
+a {
+  font-size: 26px;
+  letter-spacing: -1px;
+  font-weight: 800;
+}
+span {
+  border-left: 1px solid #ffffff40;
+  padding: 4px 20px;
+  font-weight: 500;
+  color: #e4edf5;
+}
+nav button {
+  margin-left: auto;
+  padding: 10px 0 10px 12px;
+  color: #eef6fb;
+}
+nav button:hover {
+  color: #65e2c7;
+}
+@media (max-width: 600px) {
+  nav {
+    height: 64px;
+  }
+  span {
+    display: none;
+  }
 }

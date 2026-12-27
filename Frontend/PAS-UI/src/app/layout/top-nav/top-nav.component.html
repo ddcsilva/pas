@@ -1,8 +1,21 @@
-<mat-toolbar color="primary">
-    <div class="container">
-        <a routerLink="/" mat-fab color="accent">
-            <mat-icon>home</mat-icon>
-        </a>
-        <a routerLink="/estudantes" mat-raised-button>Estudantes</a>
-    </div>
-</mat-toolbar>
+<header>
+  <nav class="container">
+    <a routerLink="/estudantes" aria-label="PAS · Lista de estudantes">
+      <img src="pas.svg" alt="" width="36" height="36" /> PAS
+    </a>
+    <span>Portal de Administração de Estudantes</span>
+    <button (click)="ajuda.showModal()"><svg lucideCircleQuestionMark></svg> Ajuda</button>
+  </nav>
+</header>
+<dialog #ajuda aria-labelledby="titulo-ajuda">
+  <div class="row">
+    <h2 id="titulo-ajuda">Como usar o portal</h2>
+    <button aria-label="Fechar" (click)="ajuda.close()"><svg lucideX></svg></button>
+  </div>
+  <p>Busque por nome, e-mail ou telefone. Clique em um título de coluna para mudar a ordenação.</p>
+  <p>
+    Use <strong>Novo estudante</strong> para criar um cadastro. Clique no nome para editar os dados,
+    trocar a foto ou excluir o registro.
+  </p>
+  <p>Esta demonstração usa um banco local e dispensa login. Use apenas dados fictícios.</p>
+</dialog>

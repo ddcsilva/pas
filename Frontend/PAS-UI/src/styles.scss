@@ -1,21 +1,173 @@
-/* You can add global styles to this file, and also import other style files */
-
-html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
-
-.page-header {
-    background: #f1f1f1;
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
 }
-
-.page-header h1 {
-    padding: 16px 0;
-    margin: 0;;
+:root {
+  --ink: #142e43;
+  --muted: #55697c;
+  --line: #e1e7ec;
+  --accent: #007566;
+  --tint: #def5ed;
+  --soft: #f5f8fa;
+  --red: #b12d40;
 }
-
-.ml-1 {
-    margin-left: 1em !important;
+* {
+  box-sizing: border-box;
 }
-
-.mt-1 {
-    margin-top: 1em !important;
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--soft);
+  font:
+    500 14px/1.5 Manrope,
+    sans-serif;
+}
+a,
+button {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: 700;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+input,
+select {
+  border: 1px solid #cfd9e1;
+  background: #fff;
+  border-radius: 8px;
+  padding: 0 13px;
+  height: 43px;
+  min-width: 0;
+  width: 100%;
+}
+input::placeholder {
+  color: #66798b;
+}
+select {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #1aa995;
+  outline-offset: 2px;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: block;
+}
+.container {
+  width: min(1140px, 91%);
+  margin-inline: auto;
+}
+main {
+  padding-block: 36px 48px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 32px;
+  letter-spacing: -1.3px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+h2 {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.row,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.row {
+  justify-content: space-between;
+}
+.panel,
+dialog {
+  border-radius: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 10px #112b4106;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  border: 1px solid #cfd9e1;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  background: var(--soft);
+}
+.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: white;
+}
+.primary:hover:not(:disabled) {
+  background: #005f55;
+}
+dialog {
+  color: inherit;
+  width: min(440px, 92%);
+  padding: 26px;
+}
+dialog::backdrop {
+  background: #0c243a80;
+}
+dialog p {
+  color: var(--muted);
+  line-height: 1.7;
+  margin-top: 15px;
+}
+.error {
+  color: var(--red);
+}
+@media (max-width: 600px) {
+  main {
+    padding-top: 22px;
+  }
+  h1 {
+    font-size: 23px;
+    letter-spacing: -0.8px;
+  }
+  .btn {
+    padding: 10px 12px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  input,
+  select {
+    font-size: 16px;
+  }
 }

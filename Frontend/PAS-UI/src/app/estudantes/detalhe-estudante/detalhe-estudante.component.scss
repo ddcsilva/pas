@@ -1,23 +1,134 @@
-.top-row {
-    padding: 1em 0;
+main {
+  max-width: 990px;
 }
-
-.mat-form-field {
-    width: 100%;
+.back,
+.remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--accent);
 }
-
-.image-container {
-    width: 200px;
-    height: 200px;
-    background-color: #F7F7F7;
-    border: 2px solid #CCC;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
+h1 {
+  margin: 15px 0 25px;
 }
-
-.image-container img {
-    width: 200px;
+.body {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  gap: 36px;
+  padding: 32px;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 28px 0 0;
+  border-right: 1px solid var(--line);
+  color: var(--muted);
+}
+img,
+.placeholder {
+  width: 125px;
+  height: 125px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.placeholder svg {
+  width: 48px;
+  height: 48px;
+}
+fieldset,
+legend {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+legend {
+  font-weight: 750;
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 22px;
+  margin-top: 17px;
+}
+label {
+  font-weight: 700;
+  font-size: 13px;
+}
+input:not([hidden]),
+select {
+  margin-top: 6px;
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+}
+fieldset h2 {
+  border-top: 1px solid var(--line);
+  margin-top: 26px;
+  padding-top: 22px;
+}
+footer {
+  padding: 20px 32px;
+  border-top: 1px solid var(--line);
+}
+.remove {
+  color: var(--red);
+}
+.error {
+  padding: 0 32px 18px;
+}
+.actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+dialog .actions {
+  margin-top: 22px;
+}
+.danger,
+.danger:hover:not(:disabled) {
+  background: var(--red);
+  color: white;
+}
+@media (max-width: 840px) {
+  .body {
+    grid-template-columns: 1fr;
+    padding: 22px;
+    gap: 26px;
+  }
+  aside {
+    border: 0;
+    padding: 0;
+  }
+  img,
+  .placeholder {
+    width: 90px;
+    height: 90px;
+  }
+}
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  footer {
+    flex-direction: column-reverse;
+    padding: 20px;
+    gap: 20px;
+  }
+  .actions {
+    margin-left: 0;
+  }
+  input,
+  select {
+    font-size: 16px;
+  }
 }

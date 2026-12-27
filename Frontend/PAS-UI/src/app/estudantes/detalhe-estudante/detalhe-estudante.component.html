@@ -1,125 +1,136 @@
-<div class="page-header">
-    <div class="container">
-        <h1>{{titulo}}</h1>
-    </div>
-</div>
-
-<div class="container">
-    <div class="row top-row">
-        <div class="col-xs-12 row end-xs">
-            <a routerLink="/estudantes" color="primary" mat-raised-button>
-                <mat-icon>chevron_left</mat-icon>
-                Voltar
-            </a>
+<main class="container">
+  <a class="back" routerLink="/estudantes"><svg lucideArrowLeft></svg> Estudantes</a>
+  <h1>{{ id ? 'Editar estudante' : 'Novo estudante' }}</h1>
+  @if (carregando()) {
+    <p role="status">Carregando formulário…</p>
+  } @else if (falha()) {
+    <p role="alert">
+      Não foi possível abrir este cadastro. <button (click)="carregar()">Tentar novamente</button>
+    </p>
+  } @else {
+    <form [formGroup]="form" ngNativeValidate (ngSubmit)="salvar()" class="panel">
+      <div class="body">
+        <aside>
+          @if (foto()) {
+            <img [src]="foto()" alt="Foto de perfil" />
+          } @else {
+            <div class="placeholder"><svg lucideUserRound></svg></div>
+          }
+          <input
+            hidden
+            type="file"
+            #arquivo
+            accept="image/png,image/jpeg"
+            (change)="selecionar(arquivo)"
+          />
+          <button type="button" class="btn" [disabled]="ocupado()" (click)="arquivo.click()">
+            <svg lucideCamera></svg>{{ foto() ? 'Trocar foto' : 'Adicionar foto' }}
+          </button>
+          <small>PNG ou JPEG de até 2 MB</small>
+          @if (foto().startsWith('blob:')) {
+            <button type="button" [disabled]="ocupado()" (click)="descartarFoto()">
+              Desfazer troca
+            </button>
+          }
+        </aside>
+        <fieldset [disabled]="ocupado()">
+          <legend>Dados pessoais</legend>
+          <div class="grid">
+            <label
+              >Nome<input formControlName="nome" autocomplete="given-name" maxlength="50" required
+            /></label>
+            <label
+              >Sobrenome<input
+                formControlName="sobrenome"
+                autocomplete="family-name"
+                maxlength="50"
+                required
+            /></label>
+            <label
+              >Data de nascimento<input
+                formControlName="dataNascimento"
+                type="date"
+                min="0001-01-01"
+                [max]="hoje"
+                required
+            /></label>
+            <label
+              >Gênero<select formControlName="generoId" required>
+                <option value="" disabled>Selecione</option>
+                @for (g of generos; track g.id) {
+                  <option [value]="g.id">{{ g.descricao }}</option>
+                }
+              </select></label
+            >
+            <label
+              >E-mail<input
+                formControlName="email"
+                type="email"
+                autocomplete="email"
+                maxlength="254"
+                required
+            /></label>
+            <label
+              >Telefone com DDD<input
+                formControlName="telefone"
+                autocomplete="tel-national"
+                type="tel"
+                inputmode="numeric"
+                pattern="[1-9][0-9]{9,10}"
+                maxlength="11"
+                title="Digite 10 ou 11 números com DDD"
+                placeholder="Somente números"
+                required
+            /></label>
+          </div>
+          <h2>Endereço</h2>
+          <div class="grid">
+            <label
+              >Endereço físico<input formControlName="enderecoFisico" maxlength="100" required
+            /></label>
+            <label
+              >Endereço postal<input formControlName="enderecoPostal" maxlength="100" required
+            /></label>
+          </div>
+        </fieldset>
+      </div>
+      @if (erro()) {
+        <p role="alert" class="error">{{ erro() }}</p>
+      }
+      <footer class="row">
+        @if (id) {
+          <button
+            class="remove"
+            type="button"
+            [disabled]="ocupado()"
+            (click)="confirmar.showModal()"
+          >
+            <svg lucideTrash></svg>Excluir estudante
+          </button>
+        }
+        <div class="actions">
+          <button type="button" [disabled]="ocupado()" routerLink="/estudantes" class="btn">
+            Cancelar
+          </button>
+          <button class="btn primary" type="submit" [disabled]="ocupado()">
+            <svg lucideCheck></svg
+            >{{ ocupado() ? 'Aguarde…' : id ? 'Salvar alterações' : 'Cadastrar estudante' }}
+          </button>
         </div>
-    </div>
-
-    <div class="row">
-        <div class="col-xs-6">
-            <!-- Detalhes do Estudante -->
-            <form #formularioDetalhesEstudante="ngForm">
-                <div class="row">
-                    <div class="col-xs-6">
-                        <mat-form-field appearance="outline">
-                            <mat-label>Nome</mat-label>
-                            <input type="text" [(ngModel)]="estudante.nome" name="nome" matInput required>
-                            <mat-error>Nome é obrigatório</mat-error>
-                        </mat-form-field>
-                    </div>
-                    <div class="col-xs-6">
-                        <mat-form-field appearance="outline">
-                            <mat-label>Sobrenome</mat-label>
-                            <input type="text" [(ngModel)]="estudante.sobrenome" name="sobrenome" matInput required>
-                            <mat-error>Sobrenome é obrigatório</mat-error>
-                        </mat-form-field>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-xs-12">
-                        <mat-form-field appearance="outline">
-                            <mat-label>Data de Nascimento</mat-label>
-                            <input [matDatepicker]="picker" [(ngModel)]="estudante.dataNascimento" name="dataNascimento"
-                                matInput required>
-                            <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-                            <mat-datepicker #picker></mat-datepicker>
-                            <mat-error>Data de Nascimento é obrigatória</mat-error>
-                        </mat-form-field>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-xs-6">
-                        <mat-form-field appearance="outline">
-                            <mat-label>E-mail</mat-label>
-                            <input type="text" [(ngModel)]="estudante.email" name="email" matInput required>
-                            <mat-error>E-mail é obrigatório</mat-error>
-                        </mat-form-field>
-                    </div>
-                    <div class="col-xs-6">
-                        <mat-form-field appearance="outline">
-                            <mat-label>Telefone</mat-label>
-                            <input type="number" [(ngModel)]="estudante.telefone" name="telefone" matInput required>
-                            <mat-error>Telefone é obrigatório</mat-error>
-                        </mat-form-field>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-xs-12">
-                        <mat-form-field appearance="outline">
-                            <mat-label>Gênero</mat-label>
-                            <mat-select [(ngModel)]="estudante.generoId" name="genero" required>
-                                <mat-option *ngFor="let genero of listaGeneros" [value]="genero.id">
-                                    {{genero.descricao}}
-                                </mat-option>
-                            </mat-select>
-                            <mat-error>Gênero é obrigatório</mat-error>
-                        </mat-form-field>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-xs-12">
-                        <mat-form-field appearance="outline">
-                            <mat-label>Endereço Físico</mat-label>
-                            <textarea matInput [(ngModel)]="estudante.endereco.enderecoFisico"
-                                name="enderecoFisico" required></textarea>
-                            <mat-error>Endereço Físico é obrigatório</mat-error>
-                        </mat-form-field>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-xs-12">
-                        <mat-form-field appearance="outline">
-                            <mat-label>Endereço Postal</mat-label>
-                            <textarea matInput [(ngModel)]="estudante.endereco.enderecoPostal"
-                                name="enderecoPostal" required></textarea>
-                            <mat-error>Endereço Postal é obrigatório</mat-error>
-                        </mat-form-field>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-xs-12">
-                        <div class="row between-xs" *ngIf="!novoEstudante">
-                            <button mat-raised-button color="primary" (click)="atualizar()">Salvar</button>
-                            <button mat-raised-button color="warn" (click)="excluir()">Excluir</button>
-                        </div>
-                        <div class="row between-xs" *ngIf="novoEstudante">
-                            <button mat-raised-button color="primary" (click)="adicionar()">Adicionar</button>
-                        </div>
-                    </div>
-                </div>
-            </form>
-        </div>
-        <div class="col-xs-6">
-            <div class="row center-xs">
-                <div class="image-container">
-                    <img [src]="imagemPerfilUrl" alt="Foto do Estudante" />
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-xs-12 row center-xs mt-1" *ngIf="!novoEstudante">
-                    <input hidden type="file" #imagemUpload (change)="uploadImagem($event)" />
-                    <button mat-raised-button color="primary" (click)="imagemUpload.click()">Alterar Foto</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+      </footer>
+    </form>
+    <dialog #confirmar aria-labelledby="confirmacao">
+      <h2 id="confirmacao">Excluir estudante?</h2>
+      <p>
+        O cadastro de <strong>{{ form.value.nome }} {{ form.value.sobrenome }}</strong> e a foto de
+        perfil serão excluídos permanentemente.
+      </p>
+      <div class="actions">
+        <button type="button" class="btn" autofocus (click)="confirmar.close()">Cancelar</button>
+        <button type="button" class="btn danger" (click)="confirmar.close(); excluir()">
+          Excluir
+        </button>
+      </div>
+    </dialog>
+  }
+</main>

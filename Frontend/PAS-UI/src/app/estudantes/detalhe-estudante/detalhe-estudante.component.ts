@@ -1,168 +1,174 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, inject, signal, OnDestroy } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import {
+  LucideArrowLeft,
+  LucideCamera,
+  LucideCheck,
+  LucideTrash,
+  LucideUserRound,
+} from '@lucide/angular';
+import { firstValueFrom } from 'rxjs';
 import { EstudanteService } from '../estudante.service';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Estudante } from 'src/app/models/estudante.model';
-import { GeneroService } from 'src/app/services/genero.service';
-import { Genero } from 'src/app/models/genero.model';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { NgForm } from '@angular/forms';
+import { GeneroService } from '../../services/genero.service';
+import { Genero } from '../../models/genero.model';
 
 @Component({
   selector: 'app-detalhe-estudante',
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    LucideArrowLeft,
+    LucideCamera,
+    LucideCheck,
+    LucideTrash,
+    LucideUserRound,
+  ],
   templateUrl: './detalhe-estudante.component.html',
-  styleUrls: ['./detalhe-estudante.component.scss']
+  styleUrl: './detalhe-estudante.component.scss',
 })
-export class DetalheEstudanteComponent implements OnInit {
-  estudanteId: string | null | undefined;
-  estudante: Estudante = {
-    id: '',
+export class DetalheEstudanteComponent implements OnDestroy {
+  private service = inject(EstudanteService);
+  private router = inject(Router);
+  private generoService = inject(GeneroService);
+  private arquivo?: File;
+  private previa?: string;
+  private fotoSalva = '';
+  id = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  carregando = signal(true);
+  falha = signal(false);
+  ocupado = signal(false);
+  erro = signal('');
+  foto = signal('');
+  generos: Genero[] = [];
+  hoje = new Date().toLocaleDateString('sv-SE');
+  form = inject(FormBuilder).nonNullable.group({
     nome: '',
     sobrenome: '',
-    dataNascimento: '',
     email: '',
-    telefone: 0,
-    imagemPerfilUrl: '',
+    telefone: '',
     generoId: '',
-    genero: {
-      id: '',
-      descricao: ''
-    },
-    endereco: {
-      id: '',
-      enderecoFisico: '',
-      enderecoPostal: ''
+    dataNascimento: '',
+    enderecoFisico: '',
+    enderecoPostal: '',
+  });
+
+  constructor() {
+    if (history.state?.fotoRecusada) {
+      this.erro.set(
+        'Cadastro salvo. Não foi possível enviar a foto. Escolha outra imagem e salve novamente.',
+      );
+      history.replaceState({ ...history.state, fotoRecusada: false }, '');
     }
-  };
-  novoEstudante: boolean = false;
-  titulo: string = '';
-  imagemPerfilUrl: string = '';
-
-  listaGeneros: Genero[] = [];
-
-  @ViewChild('formularioDetalhesEstudante') formularioDetalhesEstudante?: NgForm;
-
-  constructor(
-    private readonly estudanteService: EstudanteService,
-    private readonly generoService: GeneroService,
-    private readonly route: ActivatedRoute,
-    private readonly router: Router,
-    private readonly snackbar: MatSnackBar) { }
-
-  ngOnInit(): void {
-    this.route.paramMap.subscribe(
-      (params) => {
-        this.estudanteId = params.get('id');
-
-        if (this.estudanteId) {
-          if (this.estudanteId.toLocaleLowerCase() === 'Novo'.toLocaleLowerCase()) {
-            this.novoEstudante = true;
-            this.titulo = 'Novo Estudante';
-            this.definirImagem();
-          } else {
-            this.novoEstudante = false;
-            this.titulo = 'Editar Estudante';
-
-            this.estudanteService.obterEstudante(this.estudanteId).subscribe({
-              next: (response) => {
-                this.estudante = response;
-                this.definirImagem();
-              },
-              error: (error) => {
-                this.definirImagem();
-              }
-            })
-          }
-
-          this.generoService.obterGeneros().subscribe({
-            next: (response) => {
-              this.listaGeneros = response;
-            }
-          })
-        }
-      }
-    )
+    this.carregar();
   }
 
-  adicionar(): void {
-    if (this.formularioDetalhesEstudante?.form.valid) {
-      this.estudanteService.adicionarEstudante(this.estudante).subscribe({
-        next: (response) => {
-          this.snackbar.open('Estudante adicionado com sucesso!', 'Fechar', {
-            duration: 2000
-          });
-
-          setTimeout(() => {
-            this.router.navigateByUrl('estudantes');
-          }, 2000);
-        },
-        error: (error) => {
-          console.log(error);
-        }
-      })
-    }
-  }
-
-  atualizar(): void {
-    if (this.formularioDetalhesEstudante?.form.valid) {
-      this.estudanteService.atualizarEstudante(this.estudante.id, this.estudante).subscribe({
-        next: (response) => {
-          this.snackbar.open('Estudante atualizado com sucesso!', 'Fechar', {
-            duration: 2000
-          });
-        },
-        error: (error) => {
-          console.log(error);
-        }
-      })
-    }
-  }
-
-  excluir(): void {
-    this.estudanteService.excluirEstudante(this.estudante.id).subscribe({
-      next: (response) => {
-        this.snackbar.open('Estudante excluído com sucesso!', 'Fechar', {
-          duration: 2000
+  async carregar() {
+    this.carregando.set(true);
+    this.falha.set(false);
+    try {
+      this.generos = await firstValueFrom(this.generoService.obterGeneros());
+      if (this.id) {
+        const e = await firstValueFrom(this.service.obterEstudante(this.id));
+        this.form.setValue({
+          nome: e.nome,
+          sobrenome: e.sobrenome,
+          email: e.email,
+          telefone: String(e.telefone),
+          generoId: e.generoId,
+          dataNascimento: e.dataNascimento.slice(0, 10),
+          enderecoFisico: e.endereco?.enderecoFisico ?? '',
+          enderecoPostal: e.endereco?.enderecoPostal ?? '',
         });
-
-        setTimeout(() => {
-          this.router.navigateByUrl('estudantes');
-        }, 2000);
-      },
-      error: (error) => {
-        console.log(error);
+        if (e.imagemPerfilUrl) this.fotoSalva = '/api/' + e.imagemPerfilUrl.replaceAll('\\', '/');
+        this.foto.set(this.fotoSalva);
       }
-    })
+    } catch {
+      this.falha.set(true);
+    } finally {
+      this.carregando.set(false);
+    }
   }
 
-  uploadImagem(event: any): void {
-    if (this.estudanteId) {
-      const arquivo: File = event.target.files[0];
-      this.estudanteService.uploadImagem(this.estudanteId, arquivo).subscribe({
-        next: (response) => {
-          this.estudante.imagemPerfilUrl = response;
-          this.definirImagem();
+  selecionar(input: HTMLInputElement) {
+    const arquivo = input.files?.[0];
+    if (!arquivo) return;
+    input.value = '';
+    this.descartarFoto();
+    if (!['image/jpeg', 'image/png'].includes(arquivo.type) || arquivo.size > 2 * 1024 * 1024) {
+      this.erro.set('Escolha uma imagem PNG ou JPEG de até 2 MB.');
+      return;
+    }
+    this.arquivo = arquivo;
+    this.previa = URL.createObjectURL(arquivo);
+    this.foto.set(this.previa);
+  }
 
-          this.snackbar.open('Imagem atualizada com sucesso!', 'Fechar', {
-            duration: 2000
-          });
-        },
-        error: (error) => {
-          console.log(error);
+  descartarFoto() {
+    if (this.previa) URL.revokeObjectURL(this.previa);
+    this.previa = undefined;
+    this.arquivo = undefined;
+    this.foto.set(this.fotoSalva);
+    this.erro.set('');
+  }
+
+  ngOnDestroy() {
+    if (this.previa) URL.revokeObjectURL(this.previa);
+  }
+
+  async salvar() {
+    if (this.ocupado()) return;
+    this.erro.set('');
+    const valores = this.form.getRawValue();
+    if (Object.values(valores).some((v) => !v.trim())) {
+      this.erro.set('Preencha todos os campos antes de salvar.');
+      return;
+    }
+    this.ocupado.set(true);
+    const novo = !this.id;
+    try {
+      const salvo = await firstValueFrom(
+        this.service.salvar(this.id, { ...valores, telefone: Number(valores.telefone) }),
+      );
+      if (this.arquivo) {
+        try {
+          await firstValueFrom(this.service.uploadImagem(salvo.id, this.arquivo));
+        } catch {
+          if (novo) {
+            await this.router.navigate(['/estudantes', salvo.id], {
+              replaceUrl: true,
+              state: { fotoRecusada: true },
+            });
+          } else {
+            this.erro.set(
+              'Dados salvos. Não foi possível enviar a foto. Selecione outra imagem ou descarte a alteração.',
+            );
+          }
+          return;
         }
-      })
+      }
+      await this.voltar(novo ? 'Estudante cadastrado.' : 'Alterações salvas.');
+    } catch {
+      this.erro.set('Não foi possível salvar. Confira os dados e tente novamente.');
+    } finally {
+      this.ocupado.set(false);
     }
   }
 
-  private definirImagem(): void {
-    if (this.estudante.imagemPerfilUrl) {
-      this.imagemPerfilUrl = this.estudanteService.obterCaminhoImagem(this.estudante.imagemPerfilUrl);
-    }
-    else {
-      this.imagemPerfilUrl = '/assets/images/sem-imagem.png';
+  async excluir() {
+    if (!this.id || this.ocupado()) return;
+    this.ocupado.set(true);
+    try {
+      await firstValueFrom(this.service.excluirEstudante(this.id));
+      await this.voltar('Estudante excluído.');
+    } catch {
+      this.erro.set('Não foi possível excluir o cadastro. Tente novamente.');
+    } finally {
+      this.ocupado.set(false);
     }
   }
-}
 
-function ViewChield(arg0: string): (target: DetalheEstudanteComponent, propertyKey: "formularioDetalhesEstudante") => void {
-  throw new Error('Function not implemented.');
+  private voltar(aviso: string) {
+    return this.router.navigate(['/estudantes'], { state: { aviso } });
+  }
 }
