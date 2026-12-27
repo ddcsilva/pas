@@ -12,14 +12,21 @@ public class EstudanteRepository : IEstudanteRepository
         _context = context;
     }
 
-    public async Task<List<Estudante>> ObterEstudadesAsync()
+    public async Task<List<Estudante>> ObterEstudantesAsync()
     {
-        return await _context.Estudantes.Include(nameof(Genero)).Include(nameof(Endereco)).ToListAsync();
+        return await _context.Estudantes.AsNoTracking()
+            .Include(e => e.Genero)
+            .Include(e => e.Endereco)
+            .OrderBy(e => e.Nome)
+            .ToListAsync();
     }
 
     public async Task<Estudante> ObterEstudanteAsync(Guid estudanteId)
     {
-        return await _context.Estudantes.Include(nameof(Genero)).Include(nameof(Endereco)).FirstOrDefaultAsync(x => x.Id == estudanteId);
+        return await _context.Estudantes
+            .Include(e => e.Genero)
+            .Include(e => e.Endereco)
+            .FirstOrDefaultAsync(x => x.Id == estudanteId);
     }
 
     public async Task<List<Genero>> ObterGenerosAsync()
@@ -27,16 +34,16 @@ public class EstudanteRepository : IEstudanteRepository
         return await _context.Generos.ToListAsync();
     }
 
-    public async Task<bool> Existe(Guid estudanteId)
+    public async Task<bool> GeneroExisteAsync(Guid generoId)
     {
-        return await _context.Estudantes.AnyAsync(x => x.Id == estudanteId);
+        return await _context.Generos.AnyAsync(x => x.Id == generoId);
     }
 
     public async Task<Estudante> AdicionarEstudanteAsync(Estudante estudante)
     {
         var estudanteAdicionado = await _context.Estudantes.AddAsync(estudante);
         await _context.SaveChangesAsync();
-        return estudanteAdicionado.Entity;
+        return await ObterEstudanteAsync(estudanteAdicionado.Entity.Id);
     }
 
     public async Task<Estudante> AtualizarEstudanteAsync(Guid estudanteId, Estudante estudante)
@@ -51,11 +58,12 @@ public class EstudanteRepository : IEstudanteRepository
             estudanteEncontrado.Email = estudante.Email;
             estudanteEncontrado.Telefone = estudante.Telefone;
             estudanteEncontrado.GeneroId = estudante.GeneroId;
+            estudanteEncontrado.Endereco ??= new Endereco();
             estudanteEncontrado.Endereco.EnderecoFisico = estudante.Endereco.EnderecoFisico;
             estudanteEncontrado.Endereco.EnderecoPostal = estudante.Endereco.EnderecoPostal;
 
             await _context.SaveChangesAsync();
-            return estudanteEncontrado;
+            return await ObterEstudanteAsync(estudanteId);
         }
 
         return null;

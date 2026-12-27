@@ -572,3 +572,7 @@ FodyWeavers.xsd
 
 .vscode/
 internal_logs/
+
+# Dados locais do portal
+/Backend/PAS.API/*.db*
+/Backend/PAS.API/Resources/Images/

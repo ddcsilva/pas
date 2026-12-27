@@ -1,19 +1,44 @@
 namespace PAS.API.Repositories;
 
-public class ImagemLocalStorageRepository : IImagemRepository
+public class ImagemLocalStorageRepository
 {
-    public async Task<string> Upload(IFormFile arquivo, string nomeArquivo)
+    public const int Limite = 2 * 1024 * 1024;
+    public string Pasta { get; }
+
+    public ImagemLocalStorageRepository(IWebHostEnvironment ambiente, IConfiguration config)
     {
-        var caminho = Path.Combine(Directory.GetCurrentDirectory(), @"Resources\Images", nomeArquivo);
-
-        using Stream stream = new FileStream(caminho, FileMode.Create);
-        await arquivo.CopyToAsync(stream);
-
-        return ObterCaminhoServidor(nomeArquivo);
+        Pasta = config["PastaImagens"] ?? Path.Combine(ambiente.ContentRootPath, "Resources", "Images");
+        Directory.CreateDirectory(Pasta);
     }
 
-    private string ObterCaminhoServidor(string nomeArquivo)
+    public async Task<string> UploadAsync(IFormFile arquivo)
     {
-        return Path.Combine(@"Resources\Images", nomeArquivo);
+        if (arquivo.Length is < 8 or > Limite) return null;
+
+        var extensao = Path.GetExtension(arquivo.FileName).ToLowerInvariant();
+        await using var entrada = arquivo.OpenReadStream();
+        var inicio = new byte[8];
+        await entrada.ReadExactlyAsync(inicio);
+        var valido = extensao switch
+        {
+            ".png" => inicio.SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+            ".jpg" or ".jpeg" => inicio is [255, 216, 255, ..],
+            _ => false
+        };
+        if (!valido) return null;
+
+        var nome = Guid.NewGuid() + extensao;
+        await using var saida = File.Create(Path.Combine(Pasta, nome));
+        await saida.WriteAsync(inicio);
+        await entrada.CopyToAsync(saida);
+        return $"Resources/Images/{nome}";
+    }
+
+    public void Remover(string caminho)
+    {
+        if (string.IsNullOrWhiteSpace(caminho)) return;
+        var nome = Path.GetFileName(caminho.Replace('\\', '/'));
+        if (Guid.TryParse(Path.GetFileNameWithoutExtension(nome), out _))
+            File.Delete(Path.Combine(Pasta, nome));
     }
 }

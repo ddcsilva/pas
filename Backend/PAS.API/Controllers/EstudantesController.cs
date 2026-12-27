@@ -1,4 +1,3 @@
-using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using PAS.API.Models;
 using PAS.API.Repositories;
@@ -7,109 +6,76 @@ using PAS.API.ViewModels;
 namespace PAS.API.Controllers;
 
 [ApiController]
-public class EstudantesController : Controller
+[Route("api/estudantes")]
+public class EstudantesController(
+    IEstudanteRepository estudantes,
+    ImagemLocalStorageRepository imagens) : ControllerBase
 {
-    private readonly IEstudanteRepository _estudanteRepository;
-    private readonly IImagemRepository _imagemRepository;
-    private readonly IMapper _mapper;
-
-    public EstudantesController(IEstudanteRepository estudanteRepository, IImagemRepository imagemRepository, IMapper mapper)
-    {
-        _estudanteRepository = estudanteRepository;
-        _imagemRepository = imagemRepository;
-        _mapper = mapper;
-    }
-
     [HttpGet]
-    [Route("[controller]")]
-    public async Task<IActionResult> ObterEstudantesAsync()
+    public Task<List<Estudante>> Listar() => estudantes.ObterEstudantesAsync();
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<Estudante>> Obter(Guid id)
     {
-        var estudantes = await _estudanteRepository.ObterEstudadesAsync();
-        return Ok(_mapper.Map<List<EstudanteViewModel>>(estudantes));
+        var estudante = await estudantes.ObterEstudanteAsync(id);
+        return estudante == null ? NotFound() : Ok(estudante);
     }
 
-    [HttpGet]
-    [Route("[controller]/{estudanteId:guid}"), ActionName(nameof(ObterEstudanteAsync))]
-    public async Task<IActionResult> ObterEstudanteAsync([FromRoute] Guid estudanteId)
+    [HttpPost("adicionar")]
+    public async Task<ActionResult<Estudante>> Adicionar(DadosEstudante dados)
     {
-        var estudante = await _estudanteRepository.ObterEstudanteAsync(estudanteId);
+        if (!await estudantes.GeneroExisteAsync(dados.GeneroId))
+            return BadRequest("Selecione um gênero válido.");
 
-        if (estudante == null)
+        var estudante = await estudantes.AdicionarEstudanteAsync(dados.ParaModelo());
+        return CreatedAtAction(nameof(Obter), new { id = estudante.Id }, estudante);
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<Estudante>> Atualizar(Guid id, DadosEstudante dados)
+    {
+        if (!await estudantes.GeneroExisteAsync(dados.GeneroId))
+            return BadRequest("Selecione um gênero válido.");
+
+        var estudante = await estudantes.AtualizarEstudanteAsync(id, dados.ParaModelo());
+        return estudante == null ? NotFound() : Ok(estudante);
+    }
+
+    [HttpPost("{id:guid}/upload-imagem")]
+    [RequestSizeLimit(ImagemLocalStorageRepository.Limite + 65536)]
+    public async Task<IActionResult> UploadImagem(Guid id, IFormFile imagemPerfil)
+    {
+        var estudante = await estudantes.ObterEstudanteAsync(id);
+        if (estudante == null) return NotFound();
+        var anterior = estudante.ImagemPerfilUrl;
+        var caminho = imagemPerfil == null ? null : await imagens.UploadAsync(imagemPerfil);
+        if (caminho == null) return BadRequest("Envie um arquivo PNG ou JPEG de até 2 MB.");
+
+        try
         {
-            return NotFound();
-        }
-
-        return Ok(_mapper.Map<EstudanteViewModel>(estudante));
-    }
-
-    [HttpPost]
-    [Route("[controller]/adicionar")]
-    public async Task<IActionResult> AdicionarEstudanteAsync([FromBody] AdicionarEstudanteViewModel estudanteViewModel)
-    {
-        var estudante = await _estudanteRepository.AdicionarEstudanteAsync(_mapper.Map<Estudante>(estudanteViewModel));
-        return CreatedAtAction(nameof(ObterEstudanteAsync), new { estudanteId = estudante.Id }, _mapper.Map<Estudante>(estudante));
-    }
-
-    [HttpPost]
-    [Route("[controller]/{estudanteId:guid}/upload-imagem")]
-    public async Task<IActionResult> UploadImagemAsync([FromRoute] Guid estudanteId, IFormFile imagemPerfil)
-    {
-        var extensoesPermitidas = new List<string> { ".jpg", ".jpeg", ".png" };
-
-        if (imagemPerfil != null && imagemPerfil.Length > 0)
-        {
-            var extensaoImagem = Path.GetExtension(imagemPerfil.FileName);
-            if (extensoesPermitidas.Contains(extensaoImagem.ToLower()))
+            if (!await estudantes.AtualizarImagemPerfilAsync(id, caminho))
             {
-                if (await _estudanteRepository.Existe(estudanteId))
-                {
-                    var nomeArquivo = Guid.NewGuid() + Path.GetExtension(imagemPerfil.FileName);
-
-                    var caminhoImagem = await _imagemRepository.Upload(imagemPerfil, nomeArquivo);
-
-                    if (!await _estudanteRepository.AtualizarImagemPerfilAsync(estudanteId, caminhoImagem))
-                    {
-                        return Ok(caminhoImagem);
-                    }
-                    return StatusCode(StatusCodes.Status500InternalServerError, "Erro ao atualizar imagem de perfil do estudante.");
-                }
+                imagens.Remover(caminho);
+                return NotFound();
             }
-
-            return BadRequest("Extensão de imagem inválida.");
+        }
+        catch
+        {
+            imagens.Remover(caminho);
+            throw;
         }
 
-        return NotFound();
+        imagens.Remover(anterior);
+        return Content(caminho);
     }
 
-    [HttpPut]
-    [Route("[controller]/{estudanteId:guid}")]
-    public async Task<IActionResult> AtualizarEstudanteAsync([FromRoute] Guid estudanteId, [FromBody] AtualizarEstudanteViewModel estudanteViewModel)
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Excluir(Guid id)
     {
-        if (!await _estudanteRepository.Existe(estudanteId))
-        {
-            return NotFound();
-        }
+        var estudante = await estudantes.ExcluirEstudanteAsync(id);
+        if (estudante == null) return NotFound();
 
-        var estudanteAtualizado = await _estudanteRepository.AtualizarEstudanteAsync(estudanteId, _mapper.Map<Estudante>(estudanteViewModel));
-
-        if (estudanteAtualizado == null)
-        {
-            return BadRequest();
-        }
-
-        return Ok(_mapper.Map<EstudanteViewModel>(estudanteAtualizado));
-    }
-
-    [HttpDelete]
-    [Route("[controller]/{estudanteId:guid}")]
-    public async Task<IActionResult> ExcluirEstudanteAsync([FromRoute] Guid estudanteId)
-    {
-        if (!await _estudanteRepository.Existe(estudanteId))
-        {
-            return NotFound();
-        }
-
-        var estudante = await _estudanteRepository.ExcluirEstudanteAsync(estudanteId);
-        return Ok(_mapper.Map<EstudanteViewModel>(estudante));
+        imagens.Remover(estudante.ImagemPerfilUrl);
+        return NoContent();
     }
 }

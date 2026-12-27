@@ -11,7 +11,7 @@ public class Estudante
     public string ImagemPerfilUrl { get; set; }
     public Guid GeneroId { get; set; }
 
-    // Propridades de navegação
+    // Propriedades de navegação
     public Genero Genero { get; set; }
     public Endereco Endereco { get; set; }
 }

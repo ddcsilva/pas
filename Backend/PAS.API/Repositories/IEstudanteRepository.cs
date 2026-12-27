@@ -4,11 +4,11 @@ namespace PAS.API.Repositories;
 
 public interface IEstudanteRepository
 {
-    Task<List<Estudante>> ObterEstudadesAsync();
+    Task<List<Estudante>> ObterEstudantesAsync();
     Task<Estudante> ObterEstudanteAsync(Guid estudanteId);
 
     Task<List<Genero>> ObterGenerosAsync();
-    Task<bool> Existe(Guid estudanteId);
+    Task<bool> GeneroExisteAsync(Guid generoId);
     Task<Estudante> AdicionarEstudanteAsync(Estudante estudante);
     Task<Estudante> AtualizarEstudanteAsync(Guid estudanteId, Estudante estudante);
     Task<bool> AtualizarImagemPerfilAsync(Guid estudanteId, string caminhoImagem);
